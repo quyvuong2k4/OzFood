@@ -12,6 +12,7 @@ public class SessionManager {
     private static final String KEY_USER_PHONE = "user_phone";
     private static final String KEY_USER_ROLE = "user_role";
     private static final String KEY_IS_LOGGED_IN = "is_logged_in";
+    private static final String KEY_IS_GUEST = "is_guest";
 
     private SharedPreferences pref;
     private SharedPreferences.Editor editor;
@@ -32,12 +33,31 @@ public class SessionManager {
         editor.putString(KEY_USER_PHONE, phone);
         editor.putString(KEY_USER_ROLE, role);
         editor.putBoolean(KEY_IS_LOGGED_IN, true);
+        editor.putBoolean(KEY_IS_GUEST, false);
+        editor.apply();
+    }
+
+    // Create a guest session
+    public void createGuestSession() {
+        editor.remove(KEY_TOKEN);
+        editor.remove(KEY_USER_ID);
+        editor.remove(KEY_USER_NAME);
+        editor.remove(KEY_USER_EMAIL);
+        editor.remove(KEY_USER_PHONE);
+        editor.putString(KEY_USER_ROLE, "guest");
+        editor.putBoolean(KEY_IS_LOGGED_IN, false);
+        editor.putBoolean(KEY_IS_GUEST, true);
         editor.apply();
     }
 
     // Check if user is logged in
     public boolean isLoggedIn() {
         return pref.getBoolean(KEY_IS_LOGGED_IN, false);
+    }
+
+    // Check if current session is guest
+    public boolean isGuest() {
+        return pref.getBoolean(KEY_IS_GUEST, false);
     }
 
     // Get token

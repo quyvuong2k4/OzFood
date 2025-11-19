@@ -28,6 +28,7 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
     public interface OnFoodClickListener {
         void onFoodClick(Food food);
         void onFavoriteClick(Food food);
+        void onAddToCart(Food food);
     }
 
     public FoodAdapter(OnFoodClickListener listener, FavoriteManager favoriteManager) {
@@ -108,8 +109,11 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
                 tvFoodDescription.setVisibility(View.GONE);
             }
             
-            // Format price - simple format without currency symbol issues
-            String priceText = String.format(Locale.getDefault(), "%.0fđ", food.getPrice());
+            // Format price with thousand separators
+            NumberFormat formatter = NumberFormat.getInstance(new Locale("vi", "VN"));
+            formatter.setMaximumFractionDigits(0);
+            formatter.setGroupingUsed(true);
+            String priceText = formatter.format(food.getPrice()) + "đ";
             tvFoodPrice.setText(priceText);
 
             // Delivery time (mock data: 15-30 phút based on price range)
@@ -188,9 +192,8 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
             });
 
             btnAddToCart.setOnClickListener(v -> {
-                // TODO: Add to cart logic
                 if (listener != null) {
-                    listener.onFoodClick(food); // Temporary: use same callback
+                    listener.onAddToCart(food);
                 }
             });
         }

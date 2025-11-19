@@ -64,13 +64,33 @@
                         android:src="@drawable/notice"
                         android:layout_marginRight="5dp"/>
 
-                    <!-- Cart Icon -->
-                    <ImageView
-                        android:id="@+id/ivCart"
+                    <!-- Cart Icon with badge -->
+                    <FrameLayout
                         android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/cart"/>
+                        android:layout_height="40dp">
+
+                        <ImageView
+                            android:id="@+id/ivCart"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/cart"/>
+
+                        <TextView
+                            android:id="@+id/tvCartBadge"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="top|end"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:background="@drawable/bg_cart_badge"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="#FF7A18"
+                            android:textSize="10sp"
+                            android:visibility="gone" />
+
+                    </FrameLayout>
 
                 </LinearLayout>
 
@@ -325,10 +345,13 @@
                     android:textSize="12sp" />
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:id="@+id/ivFilter"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="8dp"
-                    android:src="@android:drawable/ic_menu_sort_by_size" />
+                    android:background="@drawable/bg_oval_white"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_filter" />
 
             </LinearLayout>
 

@@ -31,6 +31,7 @@ public class LoginActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private ApiService apiService;
     private SessionManager sessionManager;
+    private MaterialButton btnGuest;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -45,6 +46,7 @@ public class LoginActivity extends AppCompatActivity {
         tvForgotPassword = findViewById(R.id.tvForgotPassword);
         tvRegister = findViewById(R.id.tvRegister);
         progressBar = findViewById(R.id.progressBar);
+        btnGuest = findViewById(R.id.btnGuest);
 
         // Init API service and SessionManager
         apiService = ApiClient.getClient().create(ApiService.class);
@@ -96,6 +98,18 @@ public class LoginActivity extends AppCompatActivity {
             Intent i = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(i);
         });
+
+        // Continue as Guest
+        if (btnGuest != null) {
+            btnGuest.setOnClickListener(v -> {
+                sessionManager.createGuestSession();
+                Toast.makeText(LoginActivity.this, "Bạn đang dùng với tư cách khách", Toast.LENGTH_SHORT).show();
+                Intent i = new Intent(LoginActivity.this, HomeActivity.class);
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(i);
+                finish();
+            });
+        }
     }
 
     private void loginUser(String email, String password) {
