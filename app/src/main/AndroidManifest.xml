@@ -17,6 +17,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Oz_Food"
         android:usesCleartextTraffic="true">
+        <!-- Google Maps API Key: replace value with your real key -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="YOUR_MAPS_API_KEY" />
         <activity
             android:name=".WelcomeActivity"
             android:exported="true">
@@ -53,6 +57,10 @@
         <activity
             android:name=".CheckoutActivity"
             android:exported="false" />
+        <activity
+            android:name=".MapPickerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Oz_Food" />
     </application>
 
 </manifest>

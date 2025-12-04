@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white">
+    android:background="@android:color/white"
+    android:fitsSystemWindows="true">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -20,11 +21,12 @@
 
             <!-- Header Section -->
             <LinearLayout
+                android:id="@+id/headerContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_home_header"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="10dp">
 
                 <!-- Top Bar -->
                 <LinearLayout
@@ -32,7 +34,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:layout_marginTop="10dp">
+                    android:layout_marginTop="6dp">
 
                     <!-- Avatar -->
                     <ImageView
@@ -58,16 +60,16 @@
                     <!-- Notification Icon -->
                     <ImageView
                         android:id="@+id/ivNotification"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:src="@drawable/notice"
                         android:layout_marginRight="5dp"/>
 
                     <!-- Cart Icon with badge -->
                     <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp">
+                        android:layout_width="36dp"
+                        android:layout_height="36dp">
 
                         <ImageView
                             android:id="@+id/ivCart"
@@ -100,8 +102,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:drawablePadding="4dp"
-                    android:text="📍 Giao đến: Quận 1, TP.HCM"
+                    android:drawablePadding="8dp"
+                    android:drawableStart="@android:drawable/ic_menu_mapmode"
+                    android:text="Giao đến: Quận 1, TP.HCM"
                     android:textColor="@android:color/white"
                     android:textSize="12sp" />
 
@@ -109,7 +112,7 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="10dp"
                     app:cardCornerRadius="24dp"
                     app:cardElevation="4dp">
 
@@ -146,125 +149,22 @@
 
             </LinearLayout>
 
-            <!-- Categories Section -->
-            <LinearLayout
+            <!-- Categories Section (dynamic) -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
-                <!-- Category Item: All -->
                 <LinearLayout
-                    android:id="@+id/categoryAll"
-                    android:layout_width="0dp"
+                    android:id="@+id/categoryContainer"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_category_selected"
-                        android:padding="14dp"
-                        android:src="@drawable/allfood"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Tất cả"
-                        android:textSize="12sp" />
-
-                </LinearLayout>
-
-                <!-- Category Item: Burger -->
-                <LinearLayout
-                    android:id="@+id/categoryBurger"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_category"
-                        android:padding="14dp"
-                        android:src="@drawable/burger"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Burger"
-                        android:textSize="12sp" />
-
-                </LinearLayout>
-
-                <!-- Category Item: Pizza -->
-                <LinearLayout
-                    android:id="@+id/categoryPizza"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_category"
-                        android:padding="14dp"
-                        android:src="@drawable/pizza" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Pizza"
-                        android:textSize="12sp" />
-
-                </LinearLayout>
-
-                <!-- Category Item: Sushi -->
-                <LinearLayout
-                    android:id="@+id/categorySushi"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:background="@drawable/bg_category"
-                        android:padding="14dp"
-                        android:src="@drawable/shushi"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Sushi"
-                        android:textSize="12sp" />
-
-                </LinearLayout>
-
-            </LinearLayout>
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"/>
+            </HorizontalScrollView>
 
             <!-- Promo Banner -->
             <com.google.android.material.card.MaterialCardView

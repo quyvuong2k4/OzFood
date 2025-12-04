@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -18,6 +19,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -64,10 +67,12 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
     private ProgressBar progressBar;
     private FoodAdapter foodAdapter;
     private CartAdapter cartAdapter;
-    private LinearLayout categoryAll, categoryBurger, categoryPizza, categorySushi;
+    private LinearLayout categoryContainer;
     private String selectedCategoryId = null;
     private List<Food> allFoods = new ArrayList<>();
+    private List<Food> masterFoods = new ArrayList<>(); // full list cache for client-side fallback
     private static final int REQ_LOCATION_HOME = 3011;
+    private static final int REQ_PICK_LOCATION = 5010;
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
 
     @Override
@@ -88,6 +93,7 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
             return;
         }
 
+
         // Init views
         tvUserName = findViewById(R.id.tvUserName);
         tvLocation = findViewById(R.id.tvLocation);
@@ -101,10 +107,16 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
         bottomNav = findViewById(R.id.bottomNav);
         rvFoods = findViewById(R.id.rvFoods);
         progressBar = findViewById(R.id.progressBar);
-        categoryAll = findViewById(R.id.categoryAll);
-        categoryBurger = findViewById(R.id.categoryBurger);
-        categoryPizza = findViewById(R.id.categoryPizza);
-        categorySushi = findViewById(R.id.categorySushi);
+        categoryContainer = findViewById(R.id.categoryContainer);
+        // Apply status bar inset padding to header to avoid overlap
+        final View header = findViewById(R.id.headerContainer);
+        if (header != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(header, (v, insets) -> {
+                int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+                v.setPadding(v.getPaddingLeft(), top, v.getPaddingRight(), v.getPaddingBottom());
+                return insets;
+            });
+        }
 
         // Init API service
         apiService = ApiClient.getClient().create(ApiService.class);
@@ -148,8 +160,9 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
         updateCartBadge();
         updateFavoriteBadge();
 
-        // Load foods
+        // Load foods & categories
         loadFoods(null);
+        loadCategories();
 
         // Search functionality
         etSearch.addTextChangedListener(new TextWatcher() {
@@ -165,27 +178,7 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
             public void afterTextChanged(Editable s) {}
         });
 
-        // Category filters
-        categoryAll.setOnClickListener(v -> {
-            selectCategory(null, categoryAll);
-            loadFoods(null);
-        });
-
-        categoryBurger.setOnClickListener(v -> {
-            selectCategory("burger", categoryBurger);
-            // TODO: Get actual category ID from API
-            loadFoods(null);
-        });
-
-        categoryPizza.setOnClickListener(v -> {
-            selectCategory("pizza", categoryPizza);
-            loadFoods(null);
-        });
-
-        categorySushi.setOnClickListener(v -> {
-            selectCategory("sushi", categorySushi);
-            loadFoods(null);
-        });
+        // Category item clicks are set when building items dynamically
 
         // Click listeners
         ivNotification.setOnClickListener(v -> {
@@ -196,31 +189,195 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
 
         ivFilter.setOnClickListener(v -> openFilterBottomSheet());
 
-        // Click to locate address on Home
-        tvLocation.setOnClickListener(v -> tryLocateAndSet());
+        // Open map picker to choose address
+        tvLocation.setOnClickListener(v -> {
+            Intent i = new Intent(HomeActivity.this, MapPickerActivity.class);
+            startActivityForResult(i, REQ_PICK_LOCATION);
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_LOCATION && resultCode == RESULT_OK && data != null) {
+            String address = data.getStringExtra(MapPickerActivity.EXTRA_ADDRESS);
+            if (address != null && !address.isEmpty()) {
+                tvLocation.setText("Giao đến: " + address);
+            } else {
+                double lat = data.getDoubleExtra(MapPickerActivity.EXTRA_LAT, 0);
+                double lng = data.getDoubleExtra(MapPickerActivity.EXTRA_LNG, 0);
+                tvLocation.setText(String.format(java.util.Locale.getDefault(), "Giao đến: %.5f, %.5f", lat, lng));
+            }
+        }
     }
 
     private void selectCategory(String categoryId, LinearLayout selectedView) {
         this.selectedCategoryId = categoryId;
-        
-        // Reset all categories
-        resetCategoryStyle(categoryAll);
-        resetCategoryStyle(categoryBurger);
-        resetCategoryStyle(categoryPizza);
-        resetCategoryStyle(categorySushi);
-        
+        // Reset all
+        for (int i = 0; i < categoryContainer.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) categoryContainer.getChildAt(i);
+            ImageView icon = (ImageView) item.getChildAt(0);
+            icon.setBackgroundResource(R.drawable.bg_category);
+        }
         // Highlight selected
-        highlightCategory(selectedView);
-    }
-
-    private void resetCategoryStyle(LinearLayout category) {
-        ImageView icon = (ImageView) category.getChildAt(0);
-        icon.setBackgroundResource(R.drawable.bg_category);
-    }
-
-    private void highlightCategory(LinearLayout category) {
-        ImageView icon = (ImageView) category.getChildAt(0);
+        ImageView icon = (ImageView) selectedView.getChildAt(0);
         icon.setBackgroundResource(R.drawable.bg_category_selected);
+        // Immediate client-side filter for better UX
+        if (categoryId == null) {
+            if (masterFoods != null && !masterFoods.isEmpty()) {
+                allFoods = new ArrayList<>(masterFoods);
+                foodAdapter.setFoodList(allFoods);
+                tvFoodCount.setText(allFoods.size() + " món");
+            } else {
+                loadFoods(null);
+            }
+        } else {
+            if (masterFoods != null && !masterFoods.isEmpty()) {
+                List<Food> fallback = new ArrayList<>();
+                String label = null;
+                try { label = ((TextView) selectedView.getChildAt(1)).getText().toString().toLowerCase(java.util.Locale.ROOT); } catch (Exception ignored) {}
+                for (Food f : masterFoods) {
+                    try {
+                        // Prefer server-side categoryId if available
+                        if (f.getCategoryId() != null && f.getCategoryId().get_id() != null) {
+                            if (f.getCategoryId().get_id().equals(categoryId)) fallback.add(f);
+                            continue;
+                        }
+                        // Heuristic fallback by name keywords when categoryId is null
+                        String nm = f.getName() != null ? f.getName().toLowerCase(java.util.Locale.ROOT) : "";
+                        if (label != null) {
+                            if (label.contains("burger") && (nm.contains("burger") || nm.contains("beef"))) fallback.add(f);
+                            else if (label.contains("pizza") && nm.contains("pizza")) fallback.add(f);
+                            else if (label.contains("sushi") && (nm.contains("sushi") || nm.contains("sashimi"))) fallback.add(f);
+                            else if (label.contains("chicken") || label.contains("gà")) { if (nm.contains("chicken") || nm.contains("gà")) fallback.add(f); }
+                            else if (label.contains("drink") || label.contains("nước") || label.contains("drinks")) { if (nm.contains("tea") || nm.contains("juice") || nm.contains("coffee") || nm.contains("cappuccino") || nm.contains("drink") || nm.contains("nước")) fallback.add(f); }
+                            else if (label.contains("dessert") || label.contains("bánh")) { if (nm.contains("cake") || nm.contains("cheese") || nm.contains("dessert")) fallback.add(f); }
+                            else if (label.contains("noodle") || label.contains("mì")) { if (nm.contains("noodle") || nm.contains("mì")) fallback.add(f); }
+                            else if (label.contains("rice") || label.contains("cơm")) { if (nm.contains("rice") || nm.contains("cơm")) fallback.add(f); }
+                            else if (label.contains("vietnamese") || label.contains("việt")) { if (nm.contains("phở") || nm.contains("pho") || nm.contains("bún") || nm.contains("gỏi") || nm.contains("nem")) fallback.add(f); }
+                        }
+                    } catch (Exception ignored) {}
+                }
+                allFoods = fallback;
+                foodAdapter.setFoodList(allFoods);
+                tvFoodCount.setText(allFoods.size() + " món");
+            }
+            // Also refresh from server in background
+            loadFoods(categoryId);
+        }
+    }
+
+    private void loadCategories() {
+        // Clear container
+        categoryContainer.removeAllViews();
+        // Add "All" first
+        addCategoryItem("Tất cả", null, R.drawable.allfood, true);
+        // Fetch categories from API
+        apiService.getCategories().enqueue(new retrofit2.Callback<okhttp3.ResponseBody>() {
+            @Override
+            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    try {
+                        String json = response.body().string();
+                        org.json.JSONArray arr = null;
+                        try { arr = new org.json.JSONArray(json); } catch (Exception e) {
+                            // Maybe wrapped: { data: [...] } or { categories: [...] }
+                            org.json.JSONObject obj = new org.json.JSONObject(json);
+                            if (obj.has("categories")) arr = obj.getJSONArray("categories");
+                            else if (obj.has("data")) arr = obj.getJSONArray("data");
+                        }
+                        if (arr != null && arr.length() > 0) {
+                            for (int i = 0; i < arr.length(); i++) {
+                                org.json.JSONObject o = arr.getJSONObject(i);
+                                String id = o.optString("_id", null);
+                                String name = o.optString("name", "");
+                                int iconRes = mapCategoryIcon(name);
+                                addCategoryItem(name, id, iconRes, false);
+                            }
+                        } else {
+                            buildCategoriesFromFoods();
+                        }
+                    } catch (Exception ignored) {}
+                }
+                // If not successful or empty body, fallback to foods
+                if (!response.isSuccessful() || response.body() == null) {
+                    buildCategoriesFromFoods();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                // Ignore: still have default "All"
+                buildCategoriesFromFoods();
+            }
+        });
+    }
+
+    private void addCategoryItem(String label, String id, int iconRes, boolean selected) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setClickable(true);
+        item.setFocusable(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+        lp.setMargins(0, 0, dp(12), 0);
+        item.setLayoutParams(lp);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        ImageView iv = new ImageView(this);
+        LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        ivLp.gravity = Gravity.CENTER_HORIZONTAL;
+        iv.setLayoutParams(ivLp);
+        iv.setPadding(dp(14), dp(14), dp(14), dp(14));
+        iv.setBackgroundResource(selected ? R.drawable.bg_category_selected : R.drawable.bg_category);
+        iv.setImageResource(iconRes);
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextSize(12f);
+        LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tvLp.topMargin = dp(4);
+        tvLp.gravity = Gravity.CENTER_HORIZONTAL;
+        tv.setLayoutParams(tvLp);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+
+        item.addView(iv);
+        item.addView(tv);
+
+        item.setOnClickListener(v -> selectCategory(id, item));
+        categoryContainer.addView(item);
+    }
+
+    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
+
+    private int mapCategoryIcon(String name) {
+        if (name == null) return R.drawable.allfood;
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("burger") || n.contains("ham")) return R.drawable.burger;
+        if (n.contains("pizza")) return R.drawable.pizza;
+        if (n.contains("sushi") || n.contains("shushi")) return R.drawable.shushi;
+        if (n.contains("chicken") || n.contains("gà")) return R.drawable.burger; // fallback icon
+        if (n.contains("drink") || n.contains("nước") || n.contains("beverage")) return R.drawable.allfood;
+        return R.drawable.allfood;
+    }
+
+    private void buildCategoriesFromFoods() {
+        try {
+            java.util.LinkedHashMap<String, String> seen = new java.util.LinkedHashMap<>();
+            for (Food f : allFoods) {
+                if (f.getCategoryId() != null && f.getCategoryId().get_id() != null) {
+                    String id = f.getCategoryId().get_id();
+                    String name = f.getCategoryId().getName() != null ? f.getCategoryId().getName() : "Danh mục";
+                    if (!seen.containsKey(id)) {
+                        seen.put(id, name);
+                    }
+                }
+            }
+            for (java.util.Map.Entry<String,String> e : seen.entrySet()) {
+                addCategoryItem(e.getValue(), e.getKey(), mapCategoryIcon(e.getValue()), false);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void openFilterBottomSheet() {
@@ -443,9 +600,34 @@ public class HomeActivity extends AppCompatActivity implements FoodAdapter.OnFoo
                 rvFoods.setVisibility(View.VISIBLE);
 
                 if (response.isSuccessful() && response.body() != null) {
-                    allFoods = response.body();
+                    List<Food> respList = response.body();
+                    // cache master list when loading all
+                    if (categoryId == null) {
+                        masterFoods = new ArrayList<>(respList);
+                    }
+                    // Fallback: if server returned empty for a category, filter from masterFoods
+                    if ((respList == null || respList.isEmpty()) && categoryId != null && masterFoods != null && !masterFoods.isEmpty()) {
+                        List<Food> fallback = new ArrayList<>();
+                        for (Food f : masterFoods) {
+                            try {
+                                if (f.getCategoryId() != null && f.getCategoryId().get_id() != null && f.getCategoryId().get_id().equals(categoryId)) {
+                                    fallback.add(f);
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                        allFoods = fallback;
+                    } else {
+                        allFoods = respList;
+                    }
+
                     foodAdapter.setFoodList(allFoods);
                     tvFoodCount.setText(allFoods.size() + " món");
+                    // If category list only has "Tất cả", build from foods as fallback
+                    try {
+                        if (categoryContainer != null && categoryContainer.getChildCount() <= 1) {
+                            buildCategoriesFromFoods();
+                        }
+                    } catch (Exception ignored) {}
                 } else {
                     Toast.makeText(HomeActivity.this, 
                             "Không thể tải danh sách món ăn", 

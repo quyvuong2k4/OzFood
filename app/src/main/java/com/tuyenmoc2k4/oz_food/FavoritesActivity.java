@@ -10,7 +10,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.badge.BadgeDrawable;
@@ -67,10 +67,13 @@ public class FavoritesActivity extends AppCompatActivity implements FoodAdapter.
             finish();
         });
 
-        // Setup RecyclerView
+        // Setup RecyclerView with 2-column grid
         foodAdapter = new FoodAdapter(this, favoriteManager);
-        rvFavorites.setLayoutManager(new LinearLayoutManager(this));
+        GridLayoutManager glm = new GridLayoutManager(this, 2);
+        rvFavorites.setLayoutManager(glm);
         rvFavorites.setAdapter(foodAdapter);
+        int space = dp(12);
+        rvFavorites.addItemDecoration(new SpaceItemDecoration(space, space));
 
         // Search in favorites
         etFavSearch.addTextChangedListener(new TextWatcher() {
@@ -188,18 +191,9 @@ public class FavoritesActivity extends AppCompatActivity implements FoodAdapter.
 
         foodAdapter.setFoodList(filtered);
 
-        if (allFavorites.isEmpty()) {
-            rvFavorites.setVisibility(android.view.View.GONE);
-            tvEmptyMessage.setVisibility(android.view.View.VISIBLE);
-        } else {
-            if (filtered.isEmpty()) {
-                rvFavorites.setVisibility(android.view.View.GONE);
-                tvEmptyMessage.setVisibility(android.view.View.VISIBLE);
-            } else {
-                rvFavorites.setVisibility(android.view.View.VISIBLE);
-                tvEmptyMessage.setVisibility(android.view.View.GONE);
-            }
-        }
+        boolean showEmpty = allFavorites.isEmpty() || filtered.isEmpty();
+        rvFavorites.setVisibility(showEmpty ? android.view.View.GONE : android.view.View.VISIBLE);
+        tvEmptyMessage.setVisibility(showEmpty ? android.view.View.VISIBLE : android.view.View.GONE);
 
         if (tvFavHeaderCount != null) {
             tvFavHeaderCount.setText(allFavorites.size() + " món ăn yêu thích");
@@ -221,6 +215,30 @@ public class FavoritesActivity extends AppCompatActivity implements FoodAdapter.
         } else {
             badge.clearNumber();
             badge.setVisible(false);
+        }
+    }
+
+    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
+
+    private static class SpaceItemDecoration extends RecyclerView.ItemDecoration {
+        private final int spaceH;
+        private final int spaceV;
+        SpaceItemDecoration(int spaceH, int spaceV) {
+            this.spaceH = spaceH; this.spaceV = spaceV;
+        }
+        @Override
+        public void getItemOffsets(android.graphics.Rect outRect, android.view.View view, RecyclerView parent, RecyclerView.State state) {
+            int pos = parent.getChildAdapterPosition(view);
+            outRect.top = spaceV / 2;
+            outRect.bottom = spaceV / 2;
+            // Left/Right spacing for two columns
+            if (pos % 2 == 0) { // left column
+                outRect.left = spaceH;
+                outRect.right = spaceH / 2;
+            } else { // right column
+                outRect.left = spaceH / 2;
+                outRect.right = spaceH;
+            }
         }
     }
 }

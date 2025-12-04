@@ -4,8 +4,8 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
-    // private static final String BASE_URL = "http://10.0.2.2:3000/"; // localhost cho Android emulator
-    private static final String BASE_URL = "http://192.168.0.114:3000/"; // IP máy thật trong LAN
+     private static final String BASE_URL = "http://10.0.2.2:3000/"; // localhost cho Android emulator
+//    private static final String BASE_URL = "http://192.168.31.17:3000/"; // IP máy thật trong LAN
 
     private static Retrofit retrofit;
 

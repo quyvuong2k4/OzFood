@@ -25,7 +25,7 @@
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
-            android:src="@drawable/cart"
+            android:src="@drawable/ic_shoppingbag"
             android:tint="#FF7A18" />
 
         <TextView
@@ -51,9 +51,9 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCartItems"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="16dp" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:maxHeight="300dp" />
 
     <TextView
         android:id="@+id/tvEmptyCart"

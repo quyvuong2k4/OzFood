@@ -16,6 +16,8 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.tuyenmoc2k4.oz_food.models.CartItem;
 import com.tuyenmoc2k4.oz_food.models.Order;
 import com.tuyenmoc2k4.oz_food.utils.CartManager;
@@ -44,11 +46,12 @@ import android.util.Log;
 public class CheckoutActivity extends AppCompatActivity {
     private EditText etAddress, etPhone, etNote;
     private RadioGroup rgDeliveryTime, rgPaymentMethod;
-    private RadioButton rbDeliverNow, rbSchedule, rbCash, rbCard, rbEWallet;
+    private RadioButton rbDeliverNow, rbSchedule, rbCash, rbCard, rbEWallet, rbBank;
     private LinearLayout orderItemsContainer;
     private TextView tvSubtotal, tvDeliveryFee, tvTotal;
     private MaterialButton btnPlaceOrder;
     private MaterialButton btnLocate;
+    private ChipGroup cgBanks;
 
     private CartManager cartManager;
     private SessionManager sessionManager;
@@ -78,6 +81,8 @@ public class CheckoutActivity extends AppCompatActivity {
         rbCash = findViewById(R.id.rbCash);
         rbCard = findViewById(R.id.rbCard);
         rbEWallet = findViewById(R.id.rbEWallet);
+        rbBank = findViewById(R.id.rbBank);
+        cgBanks = findViewById(R.id.cgBanks);
         orderItemsContainer = findViewById(R.id.orderItemsContainer);
         tvSubtotal = findViewById(R.id.tvSubtotal);
         tvDeliveryFee = findViewById(R.id.tvDeliveryFee);
@@ -92,6 +97,18 @@ public class CheckoutActivity extends AppCompatActivity {
 
         rbDeliverNow.setChecked(true);
         rbCash.setChecked(true);
+
+        // Toggle bank chips visibility based on selected payment method
+        rgPaymentMethod.setOnCheckedChangeListener((group, checkedId) -> {
+            if (rbBank != null && checkedId == rbBank.getId()) {
+                if (cgBanks != null) cgBanks.setVisibility(View.VISIBLE);
+            } else {
+                if (cgBanks != null) {
+                    cgBanks.setVisibility(View.GONE);
+                    cgBanks.clearCheck();
+                }
+            }
+        });
 
         bindOrderSummary();
 
@@ -129,7 +146,41 @@ public class CheckoutActivity extends AppCompatActivity {
         body.put("address", etAddress.getText().toString().trim());
         body.put("phone", etPhone.getText().toString().trim());
         body.put("note", etNote.getText().toString().trim());
-        body.put("paymentMethod", rbCash.isChecked() ? "cod" : "online");
+        String paymentMethod;
+        String bankCode = null;
+        if (rbCash.isChecked()) {
+            paymentMethod = "cod";
+        } else if (rbBank != null && rbBank.isChecked()) {
+            paymentMethod = "bank";
+            // Resolve selected bank code from chips
+            if (cgBanks != null) {
+                int checked = cgBanks.getCheckedChipId();
+                if (checked != View.NO_ID) {
+                    Chip ch = cgBanks.findViewById(checked);
+                    if (ch != null) {
+                        String label = String.valueOf(ch.getText());
+                        // Map common labels to codes
+                        if (label.contains("Vietcombank")) bankCode = "VCB";
+                        else if (label.contains("Techcombank")) bankCode = "TCB";
+                        else if (label.equalsIgnoreCase("ACB")) bankCode = "ACB";
+                        else if (label.equalsIgnoreCase("BIDV")) bankCode = "BIDV";
+                        else if (label.contains("Vietin")) bankCode = "VTB";
+                        else if (label.equalsIgnoreCase("MB")) bankCode = "MB";
+                        else bankCode = label;
+                    }
+                }
+            }
+            if (bankCode == null || bankCode.trim().isEmpty()) {
+                Toast.makeText(this, "Vui lòng chọn ngân hàng", Toast.LENGTH_SHORT).show();
+                btnPlaceOrder.setEnabled(true);
+                return;
+            }
+        } else {
+            // card or ewallet treated as online for now
+            paymentMethod = "online";
+        }
+        body.put("paymentMethod", paymentMethod);
+        if (bankCode != null) body.put("bankCode", bankCode);
         body.put("deliveryOption", rbDeliverNow.isChecked() ? "now" : "schedule");
         body.put("subtotal", cartManager.getSubtotal());
         body.put("deliveryFee", cartManager.getDeliveryFee());

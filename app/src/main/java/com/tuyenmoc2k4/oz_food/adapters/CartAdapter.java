@@ -3,7 +3,7 @@ package com.tuyenmoc2k4.oz_food.adapters;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import com.google.android.material.button.MaterialButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -62,9 +62,9 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
         private final TextView tvCartName;
         private final TextView tvCartPrice;
         private final TextView tvQuantity;
-        private final ImageButton btnMinus;
-        private final ImageButton btnPlus;
-        private final ImageButton btnRemove;
+        private final MaterialButton btnMinus;
+        private final MaterialButton btnPlus;
+        private final MaterialButton btnRemove;
 
         CartViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -84,7 +84,16 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
             formatter.setGroupingUsed(true);
             String priceText = formatter.format(item.getPrice()) + "đ";
             tvCartPrice.setText(priceText);
-            tvQuantity.setText(String.valueOf(item.getQuantity()));
+            int qty = item.getQuantity();
+            tvQuantity.setText(String.valueOf(qty));
+            if (qty >= 5) {
+                tvQuantity.setTypeface(tvQuantity.getTypeface(), android.graphics.Typeface.BOLD);
+                tvQuantity.setBackgroundResource(R.drawable.bg_qty_badge);
+                tvQuantity.setPadding(10, 4, 10, 4);
+            } else {
+                tvQuantity.setTypeface(null, android.graphics.Typeface.NORMAL);
+                tvQuantity.setBackground(null);
+            }
 
             if (item.getImage() != null && !item.getImage().isEmpty()) {
                 Glide.with(itemView.getContext())
